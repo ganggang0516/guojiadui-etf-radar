@@ -111,7 +111,9 @@ def main():
     # 注入 HTML
     html = open(HTML).read()
     snap_js = json.dumps(snap, ensure_ascii=False, separators=(',',':'))
-    new_html, n = re.subn(r'/\*__BUILTIN_SNAPSHOT__\*/null', '/*__BUILTIN_SNAPSHOT__*/' + snap_js, html, count=1)
+    # 占位符为 null（首次注入）或已注入的旧快照 JSON（非贪婪匹配到行内标记后第一个完整 JSON 串结束可能截断，
+    # 因此用贪婪但限定到该行：快照 JSON 里不含换行）
+    new_html, n = re.subn(r'/\*__BUILTIN_SNAPSHOT__\*/(null|\{.*?\})(?=[\r\n])', '/*__BUILTIN_SNAPSHOT__*/' + snap_js, html, count=1, flags=re.S)
     if n != 1:
         print('未找到注入点！'); sys.exit(1)
     open(HTML, 'w').write(new_html)
