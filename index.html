@@ -873,14 +873,23 @@ function buildReport(){
 }
 
 /* ============ 快照横幅（实时连通即消失） ============ */
+function snapLabel(){
+  if(!BUILTIN) return '';
+  const d=BUILTIN.generated_at.slice(0,10), t=BUILTIN.generated_at.slice(11,16);
+  const n=new Date();
+  const td=n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0');
+  return d+' '+t+(d===td?'':'（非今日快照）');
+}
 function showSnapBanner(detail){
   let el=$('snapBanner');
   if(!el){
     document.body.insertAdjacentHTML('afterbegin','<div id="snapBanner" style="background:#EBF2FF;color:#2E6FE8;padding:10px 16px;font-size:13px;text-align:center;line-height:1.8"></div>');
     el=$('snapBanner');
   }
-  const t=BUILTIN?BUILTIN.generated_at:'';
-  el.innerHTML='本页当前展示 '+t+' 的内嵌快照（实时接口未连通）。'
+  const t=snapLabel();
+  el.innerHTML='本页当前展示 <b>'+t+'</b> 的内嵌快照（实时接口未连通）。'
+    +(BUILTIN && BUILTIN.generated_at.slice(0,10)!==new Date().toISOString().slice(0,10)
+      ?'今日收盘快照通常在交易日 15:40 后自动更新，当前展示的是最近一期数据。<br>':'')
     +(detail?'<br>诊断：'+detail:'')
     +'<br>可点「立即刷新」重试；若长期如此，多为当前网络或浏览器插件拦截了行情接口（广告拦截请放行 gtimg.cn 与 eastmoney.com）。';
 }
@@ -912,7 +921,7 @@ async function refreshAll(manual){
   }catch(e){
     failStreak++;
     if(BUILTIN){
-      dataMode='内嵌快照 '+BUILTIN.generated_at.slice(11,16);
+      dataMode='内嵌快照 '+snapLabel();
       $('stMarket').innerHTML='<b>'+marketState().label+'</b>';
       $('stMode').textContent=dataMode;
       $('stRefresh').textContent='—';
@@ -963,7 +972,7 @@ function scheduleNext(){
   $('stMarket').innerHTML='<b>'+st.label+'</b>';
   if(BUILTIN && BUILTIN.quotes && BUILTIN.m5){
     quotes=BUILTIN.quotes; m5data=BUILTIN.m5; window.__lastM5=Date.now();
-    dataMode='内嵌快照 '+BUILTIN.generated_at.slice(11,16);
+    dataMode='内嵌快照 '+snapLabel();
     $('stMode').textContent=dataMode;
     renderVerdict(); svgRhythm(); renderTable(); renderShareCharts();
   }
