@@ -116,6 +116,12 @@ def main():
     new_html, n = re.subn(r'/\*__BUILTIN_SNAPSHOT__\*/(null|\{.*?\})(?=[\r\n])', '/*__BUILTIN_SNAPSHOT__*/' + snap_js, html, count=1, flags=re.S)
     if n != 1:
         print('未找到注入点！'); sys.exit(1)
+    # 自校验：确保注入没有破坏页面关键定义（历史上曾误删 $/CORE/fmt 导致页面卡"计算中"）
+    required = ["const $ = id =>", "const CORE = ETF_LIST.filter", "const fmt = (v,d=2)=>",
+                "function toast(", "let m5data=null", "let quotes={}"]
+    missing = [r for r in required if r not in new_html]
+    if missing:
+        print('注入后自校验失败，关键定义缺失：', missing); sys.exit(1)
     open(HTML, 'w').write(new_html)
     print('快照已注入 index.html (%s)，大小 %d KB' % (now, len(new_html)//1024))
     if push:
